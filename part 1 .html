@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Canteen — Frontend</title>
+  <meta name="description" content="Smart Canteen Management System — HTML & CSS demo UI (Login, Dashboard, Orders, Admin, Payments)">
+  <style>
+    /* -------------------- Root & Theme -------------------- */
+    :root{
+      --bg:#0b0f12; --panel: rgba(255,255,255,0.04); --muted:#bfc4c8; --accent:#00ffc8; --accent-2:#7af0c9; --glass: rgba(255,255,255,0.06);
+      --card-grad: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(0,0,0,0.2));
+    }
+    /* Light theme variables (applied when #theme-toggle is checked) */
+    #theme-toggle:checked ~ .app{ --bg:#f6f8fb; --panel: rgba(12,18,28,0.05); --muted:#344151; --accent:#0b8f6b; --accent-2:#2fae88; --glass: rgba(255,255,255,0.6); }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:var(--muted);background:radial-gradient(1200px 600px at 10% 10%, rgba(0,255,200,0.04), transparent), var(--bg);-webkit-font-smoothing:antialiased}
+
+    /* Hidden inputs for page routing / theme */
+    input[type=radio], input[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
+
+    /* App container */
+    .app{min-height:100vh;display:flex;flex-direction:column}
+
+    /* Top Navbar */
+    .topbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#021; font-weight:700}
+    .site-title{font-size:18px;color:var(--accent);font-weight:700}
+
+    /* Navigation pills built with labels that toggle radios */
+    nav.labels{display:flex;gap:10px;align-items:center}
+    nav.labels label{padding:8px 12px;border-radius:999px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;font-size:14px}
+    nav.labels label:hover{color:var(--accent)}
+
+    /* Show active label style based on radio checked (each radio has id page-*) */
+    #page-home:checked ~ .appheader nav.labels label[for="page-home"],
+    #page-menu:checked ~ .appheader nav.labels label[for="page-menu"],
+    #page-orders:checked ~ .appheader nav.labels label[for="page-orders"],
+    #page-dashboard:checked ~ .appheader nav.labels label[for="page-dashboard"],
+    #page-admin:checked ~ .appheader nav.labels label[for="page-admin"],
+    #page-wallet:checked ~ .appheader nav.labels label[for="page-wallet"]{
+      background: linear-gradient(90deg, rgba(0,255,200,0.08), rgba(0,255,200,0.02));
+      color:var(--accent);
+      border:1px solid rgba(0,255,200,0.06);
+      box-shadow:0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    /* Layout */
+    .main{display:grid;grid-template-columns:300px 1fr;gap:26px;padding:28px;align-items:start}
+    aside.sidebar{background:var(--panel);border-radius:16px;padding:20px;min-height:60vh;border:1px solid rgba(255,255,255,0.03);width:100%}
+
+    /* Sidebar content */
+    .profile{display:flex;gap:12px;align-items:center}
+    .avatar{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021}
+    .user-info{font-size:14px}
+    .user-info .name{font-weight:600;color:var(--accent)}
+    .side-menu{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+    .side-menu label{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;cursor:pointer}
+    .side-menu label:hover{background:rgba(255,255,255,0.02)}
+
+    /* Panels */
+    .panel{background:var(--panel);padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.03)}
+
+    /* Content area */
+    .content{width:100%}
+    .page{display:none}
+    /* Show a page when corresponding radio is checked */
+    #page-home:checked ~ .app .page-home,
+    #page-menu:checked ~ .app .page-menu,
+    #page-orders:checked ~ .app .page-orders,
+    #page-dashboard:checked ~ .app .page-dashboard,
+    #page-admin:checked ~ .app .page-admin,
+    #page-wallet:checked ~ .app .page-wallet,
+    #page-auth:checked ~ .app .page-auth{
+      display:block
+    }
+
+    /* Hero */
+    .hero{display:flex;gap:18px;align-items:center;padding:22px;border-radius:12px;background:linear-gradient(120deg, rgba(0,255,200,0.03), rgba(0,0,0,0.12));}
+    .hero .lead{flex:1}
+    .hero h1{font-size:22px;margin-bottom:6px;color:var(--accent)}
+    .hero p{margin-bottom:10px;color:var(--muted)}
+    .cta{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:#022;font-weight:700;text-decoration:none}
+
+    /* Food cards */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin-top:18px}
+    .food{border-radius:14px;padding:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.18));border:1px solid rgba(255,255,255,0.03);transition:transform .28s ease, box-shadow .28s ease;display:flex;flex-direction:column;gap:8px}
+    .food:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(0,0,0,0.5)}
+    .thumb{height:120px;border-radius:10px;background-size:cover;background-position:center}
+    .food h4{margin:0;color:var(--accent)}
+    .price-row{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#022;font-weight:700}
+
+    /* Order Tracking timeline */
+    .timeline{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:18px}
+    .step{flex:1;text-align:center}
+    .dot{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.06);margin:0 auto;display:flex;align-items:center;justify-content:center}
+    .dot.active{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#022}
+    .progress{height:6px;background:rgba(255,255,255,0.04);border-radius:6px;margin-top:8px}
+
+    /* Payments list */
+    .tx-list{display:flex;flex-direction:column;gap:10px}
+    .tx{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px}
+
+    /* Admin panel table (CSS only) */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px}
+
+    /* Auth (login/signup) modal-style area using :target popup */
+    .auth-wrap{max-width:920px;margin:18px auto;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .auth-card{padding:18px;border-radius:12px}
+    .auth-card form{display:flex;flex-direction:column;gap:10px}
+    .input{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)}
+    .switch-auth{display:flex;gap:10px;align-items:center}
+
+    /* Animated loader */
+    .loader{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:auto}
+    .loader .ring{width:52px;height:52px;border-radius:50%;border:4px solid transparent;border-top-color:var(--accent);border-left-color:var(--accent-2);animation:spin 1.1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Responsive */
+    @media(max-width:980px){.main{grid-template-columns:1fr;padding:18px}.sidebar{order:2}.content{order:1}.auth-wrap{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}}
+    @media(max-width:520px){nav.labels{display:none}.site-title{font-size:16px}.logo{width:40px;height:40px}}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .flex{display:flex;gap:12px;align-items:center}
+
+  </style>
+</head>
+<body>
+
+<!-- Page routing radios (pure HTML + CSS tabs) -->
+<input type="radio" id="page-home" name="page" checked>
+<input type="radio" id="page-menu" name="page">
+<input type="radio" id="page-orders" name="page">
+<input type="radio" id="page-dashboard" name="page">
+<input type="radio" id="page-admin" name="page">
+<input type="radio" id="page-wallet" name="page">
+<input type="radio" id="page-auth" name="page">
+
+<!-- Theme toggle -->
+<input type="checkbox" id="theme-toggle">
+
+<div class="app">
+  <header class="topbar appheader">
+    <div class="brand">
+      <div class="logo">SC</div>
+      <div>
+        <div class="site-title">Smart Canteen</div>
+        <div class="muted" style="font-size:12px">College Food • Cashless • Fast</div>
+      </div>
+    </div>
+
+    <nav class="labels">
+      <label for="page-home">Home</label>
+      <label for="page-menu">Menu</label>
+      <label for="page-orders">Orders</label>
+      <label for="page-dashboard">Dashboard</label>
+      <label for="page-admin">Admin</label>
+      <label for="page-wallet">Wallet</label>
+      <label for="page-auth">Login / Signup</label>
+    </nav>
+
+    <div class="flex">
+      <label for="theme-toggle" title="Toggle theme" style="cursor:pointer;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.02)"> Theme</label>
+    </div>
+  </header>
+
+  <!-- App header / hero area (visible on home) -->
+  <div class="appheader">
+    <div class="main">
+      <aside class="sidebar">
+        <div class="profile panel">
+          <div class="avatar">MM</div>
+          <div class="user-info">
+            <div class="name">Madhav Maheshwari</div>
+            <div style="font-size:12px;color:var(--muted)">• Student <br>• Roll: 2400321540109</div>
+          </div>
+        </div>
+
+        <div class="side-menu">
+          <label for="page-home" class="panel"><strong>🏠 Home</strong></label>
+          <label for="page-menu" class="panel">🍲 Menu</label>
+          <label for="page-orders" class="panel">📦 Orders</label>
+          <label for="page-dashboard" class="panel">📊 Dashboard</label>
+          <label for="page-wallet" class="panel">💳 Wallet</label>
+          <label for="page-admin" class="panel">⚙️ Admin</label>
+          <label for="page-auth" class="panel">🔐 Login / Signup</label>
+        </div>
+
+        <div style="margin-top:18px" class="panel">
+          <div style="font-size:13px;font-weight:600;color:var(--accent)">Quick Actions</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn">Order Now</button>
+            <button class="btn">Top-up Wallet</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px" class="panel">
+          <div style="font-size:13px;margin-bottom:8px">Balance</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong style="color:var(--accent);font-size:18px">₹ 230</strong><div style="font-size:12px;color:var(--muted)">Student Wallet</div></div>
+            <div class="loader" title="syncing"><div class="ring"></div></div>
+          </div>
+        </div>
+
+      </aside>
+
+      <main class="content">
+
+        <!-- HOME PAGE -->
+        <section class="page page-home">
+          <div class="hero panel">
+            <div class="lead">
+              <h1>Fresh food — faster pickup</h1>
+              <p class="muted">Order online, skip the queue, and track your order live. </p>
+              <div style="margin-top:12px"><label for="page-menu" class="cta">Browse Menu</label></div>
+            </div>
+            <div style="width:280px;text-align:center">
+              <img src="https://www.whatscookingdoc.com/uploads/5/3/7/0/53707985/love-food-enjoy-life-or-love-life-enjoy-food_orig.jpg" alt="food" style="width:100%;border-radius:12px;filter:contrast(1.05)">
+            </div>
+          </div>
+
+          <div style="margin-top:18px;display:flex;gap:18px;flex-wrap:wrap">
+            <div class="panel" style="flex:1;min-width:260px">
+              <h3 style="color:var(--accent);margin-bottom:6px">Popular near you</h3>
+              <div class="grid">
+                <article class="food">
+                  <div class="thumb" style="background-image:url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRH5c5qPiKjWhYg_VVXiC23zyW3E_wawo6-uA&s')"></div>
+                  <h4>Veg Combo</h4>
+                  <div class="muted" style="font-size:13px">Balanced Thali • Satisfying</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 70</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                <article class="food">
+                  <div class="thumb" style="background-image:url('https://vegecravings.com/wp-content/uploads/2020/01/Vegetable-Masala-Maggi-Recipe-Step-By-Step-Instructions-scaled.jpg')"></div>
+                  <h4>Maggi </h4>
+                  <div class="muted" style="font-size:13px">Quick & Hot</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 40</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                <article class="food">
+                  <div class="thumb" style="background-image:url('https://media.istockphoto.com/id/1064859392/photo/tea-served-in-a-traditional-mud-cup-in-india.jpg?s=612x612&w=0&k=20&c=vOGMGhMX20HSWfGhmaMW6Wu5ogBspkQJq3Y6cs4fu3A=')"></div>
+                  <h4>Chai </h4>
+                  <div class="muted" style="font-size:13px">Perfect Break-time</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 12</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                 <article class="food">
+                  <div class="thumb" style="background-image:url('https://www.indianhealthyrecipes.com/wp-content/uploads/2021/12/samosa-recipe-500x375.jpg')"></div>
+                  <h4> • Samosa</h4>
+                  <div class="muted" style="font-size:13px">Best of ever</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 15</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                <article class="food">
+                  <div class="thumb" style="background-image:url('https://www.whiskaffair.com/wp-content/uploads/2020/07/Oreo-Milkshake-2-1.jpg')"></div>
+                  <h4>  Oreo Shake</h4>
+                  <div class="muted" style="font-size:13px">Boost</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 15</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                <article class="food">
+                  <div class="thumb" style="background-image:url('https://5.imimg.com/data5/SELLER/Default/2022/8/DS/IW/AD/157711088/all-types-of-kurkure-500x500.jpg')"></div>
+                  <h4>  Chips</h4>
+                  <div class="muted" style="font-size:13px">Chill • Forever</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 15/20/35</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+                  <article class="food">
+                  <div class="thumb" style="background-image:url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrnYuXbz1u3KeB5sxBixr8WOV-TmAv2AJT7Q&s')"></div>
+                  <h4> Juice</h4>
+                  <div class="muted" style="font-size:13px">Healthy</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 30/40/50</div>
+                    <button class="btn">Add</button>
+                  </div>
+
+                </article>
+                  <article class="food">
+                  <div class="thumb" style="background-image:url('https://www.shutterstock.com/image-photo/bread-pakora-popular-indian-street-600nw-2490598497.jpg')"></div>
+                  <h4>  Bread Pakoda</h4>
+                  <div class="muted" style="font-size:13px">Hotty</div>
+                  <div class="price-row">
+                    <div style="font-weight:700">₹ 20</div>
+                    <button class="btn">Add</button>
+                  </div>
+                </article>
+
+              </div>
+            </div>
+
+            <div class="panel" style="width:320px">
+              <h3 style="color:var(--accent);margin-bottom:10px">Order Summary</h3>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between"><div>Veg Combo x1</div><div>₹70</div></div>
+                <div style="display:flex;justify-content:space-between"><div>Maggi x1</div><div>₹40</div></div>
+                <div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div>₹110</div></div>
+                <div style="margin-top:10px"><label for="page-auth" class="btn" style="display:inline-block">Proceed to Pay</label></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU PAGE -->
+        <section class="page page-menu">
+          <div class="panel">
+            <h2 style="color:var(--accent);margin:0 0 8px 0">Menu</h2>
+            <p class="muted">Tap on Add to create orders.</p>
+            <div class="grid" style="margin-top:12px">
+           
+           
+              <!-- Repeat more food cards -->
+               <!-- MENU PAGE -->
+                
+<section class="page page-menu">
+  <div class="panel">
+    <h2 style="color:var(--accent);margin:0 0 8px 0">Main Course</h2>
+    <div class="search-container">
+  <input type="text" placeholder="Search food...🔍" class="search-bar">
+</div>
+
+    <div class="grid" style="margin-top:12px">
+      <!-- Repeat more food cards -->
+       <article class="food">
+         <div class="thumb" style="background-image:url('https://t4.ftcdn.net/jpg/06/13/65/75/360_F_613657549_r41cG3xRcPuH4CUUGw3CFOHhHUnZXIOo.jpg')"></div>
+                <h4>Chole Bhature</h4>
+                <div class="muted">₹ 80 • Yummy</div>
+                <div class="price-row"><div><strong>₹80</strong></div><button class="btn">Add</button></div>
+              </article>
+
+             <article class="food">
+                <div class="thumb" style="background-image:url('https://www.livingsmartandhealthy.com/wp-content/uploads/2024/02/rajma-recipe3.jpg')"></div>
+                <h4>Rajma Chawal</h4>
+                <div class="muted">₹ 70 • Fullfill</div>
+                <div class="price-row"><div><strong>₹70</strong></div><button class="btn">Add</button></div>
+              </article>
+
+
+               <article class="food">
+                <div class="thumb" style="background-image:url('https://content3.jdmagicbox.com/comp/def_content/veg-mess/2-veg-mess-4-34w8h.jpg')"></div>
+                <h4>Thali</h4>
+                <div class="muted">₹ 90 • Energy</div>
+                <div class="price-row"><div><strong>₹90</strong></div><button class="btn">Add</button></div>
+              </article>
+    </div>
+  </div>
+</section>
+
+            
+
+              <section class="page page-menu">
+  <div class="panel">
+    <h2 style="color:var(--accent);margin:0 0 8px 0">Starter</h2>
+    <div class="search-container">
+  <input type="text" placeholder="Search food...🔍" class="search-bar">
+</div>
+
+    <div class="grid" style="margin-top:12px">
+      <!-- Repeat more food cards -->
+      <article class="food">
+               
+               <div class="thumb" style="background-image:url('https://lentillovingfamily.com/wp-content/uploads/2025/08/paneer-tikka-2.jpg')"></div>
+                <h4>Paneer Tikka</h4>
+                <div class="muted">₹ 85 • Paneer, veg</div>
+                <div class="price-row"><div><strong>₹85</strong></div><button class="btn">Add</button></div>
+              </article>
+
+             <article class="food">
+                <div class="thumb" style="background-image:url('https://i.ytimg.com/vi/HToinNNWISU/maxresdefault.jpg')"></div>
+                <h4>Chilli Patato</h4>
+                <div class="muted">₹ 70 • Spices Matter</div>
+                <div class="price-row"><div><strong>₹70</strong></div><button class="btn">Add</button></div>
+              </article>
+
+              
+              <article class="food">
+                <div class="thumb" style="background-image:url('https://premsweets.co.in/wp-content/uploads/2021/12/WhatsApp-Image-2021-12-27-at-11.39.17-AM-2_3_11zon.webp')"></div>
+                <h4>Aloo Patties</h4>
+                <div class="muted">₹ 30 • Protien</div>
+                <div class="price-row"><div><strong>₹30</strong></div><button class="btn">Add</button></div>
+              </article>
+
+    </div>
+  </div>
+</section>
+             
+
+              <section class="page page-menu">
+  <div class="panel">
+    <h2 style="color:var(--accent);margin:0 0 8px 0"> Drinks</h2>
+    <div class="search-container">
+  <input type="text" placeholder="Search food...🔍" class="search-bar">
+</div>
+
+    <div class="grid" style="margin-top:12px">
+      <!-- Repeat more food cards -->
+     <article class="food">
+
+                 <article class="food">
+                <div class="thumb" style="background-image:url('https://mytastycurry.com/wp-content/uploads/2020/04/Cafe-style-cold-coffee-with-icecream.jpg')"></div>
+                <h4>Cold Coffee</h4>
+                <div class="muted">₹ 60 • Refreshing</div>
+                <div class="price-row"><div><strong>₹60</strong></div><button class="btn">Add</button></div>
+              </article>
+
+                <article class="food">
+                <div class="thumb" style="background-image:url('https://thumbs.dreamstime.com/b/products-popular-global-soft-drink-brands-poznan-pol-oct-344374847.jpg')"></div>
+                <h4>Cold-Drinks</h4>
+                <div class="muted">₹ On MRP • Chill</div>
+                <div class="price-row"><div><strong>₹On MRP</strong></div><button class="btn">Add</button></div>
+              </article>   
+
+              <article class="food">
+                <div class="thumb" style="background-image:url('https://noblepig.com/site/wp-content/uploads/2025/07/chocolate-freakshakes-close-up.jpg')"></div>
+                <h4>Shakes</h4>
+                <div class="muted">₹ 30/50/80/100 • Fresh</div>
+                <div class="price-row"><div><strong>₹30/50/80/100</strong></div><button class="btn">Add</button></div>
+              </article>  
+    </div>
+  </div>
+</section>
+        
+
+              <section class="page page-menu">
+  <div class="panel">
+    <h2 style="color:var(--accent);margin:0 0 8px 0">Ice-Creams</h2>
+    <div class="search-container">
+  <input type="text" placeholder="Search food...🔍" class="search-bar">
+</div>
+
+    <div class="grid" style="margin-top:12px">
+      <!-- Repeat more food cards -->
+     <article class="food">
+                <div class="thumb" style="background-image:url('https://www.shutterstock.com/image-photo/create-8k-quality-ultra-realistic-260nw-2471944915.jpg')"></div>
+                <h4>Kulfi</h4>
+                <div class="muted">₹ 30/80 • Mind Belowing</div>
+                <div class="price-row"><div><strong>₹80</strong></div><button class="btn">Add</button></div>
+              </article>
+
+                <article class="food">
+                <div class="thumb" style="background-image:url('https://media.istockphoto.com/id/936205772/photo/chocolate-ice-cream-in-a-glass-cup.jpg?s=612x612&w=0&k=20&c=xBDPxGzIgWcE8tFZ4azKm1P_OoxP8H22XkyHguZlVhw=')"></div>
+                <h4>Chocolate</h4>
+                <div class="muted">₹ 30/60/80 • Relaxing</div>
+                <div class="price-row"><div><strong>₹70</strong></div><button class="btn">Add</button></div>
+              </article>
+
+                   <article class="food">
+                <div class="thumb" style="background-image:url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQwKHjC4h1gM2YKu-HqmpPT_EyWpvBqltx_-A&s')"></div>
+                <h4>Pan</h4>
+                <div class="muted">₹ 35/45 • Enjoying</div>
+                <div class="price-row"><div><strong>₹70</strong></div><button class="btn">Add</button></div>
+              </article>
+    </div>
+  </div>
+</section>
+                
+<section class="page page-menu">
+  <div class="panel">
+    <h2 style="color:var(--accent);margin:0 0 8px 0">Deserts</h2>
+    <div class="search-container">
+  <input type="text" placeholder="Search food...🔍" class="search-bar">
+</div>
+
+    <div class="grid" style="margin-top:12px">
+      <!-- Repeat more food cards -->
+       <article class="food">
+         <div class="thumb" style="background-image:url('https://i.pinimg.com/736x/43/a0/96/43a096f5d20b0ed78e91eb8f68162379.jpg')"></div>
+                <h4>Gulab Jamun</h4>
+                <div class="muted">₹ 25/piece • Delicious</div>
+                <div class="price-row"><div><strong>₹25/piece</strong></div><button class="btn">Add</button></div>
+              </article>
+
+             <article class="food">
+                <div class="thumb" style="background-image:url('https://instamart-media-assets.swiggy.com/swiggy/image/upload/fl_lossy,f_auto,q_auto,h_960,w_960//InstamartAssets/rasmalai%20(1).webp?updatedAt=1727156174218')"></div>
+                <h4>Rasmalai</h4>
+                <div class="muted">₹ 42/piece • Delights</div>
+                <div class="price-row"><div><strong>₹42/piece</strong></div><button class="btn">Add</button></div>
+              </article>
+
+
+               <article class="food">
+                <div class="thumb" style="background-image:url('https://media.istockphoto.com/id/1159362325/photo/bread-pakora.jpg?s=612x612&w=0&k=20&c=93uILcInCMXroXgjEJYXNeUzWh5NASSrEnylAgW7hcs=')"></div>
+                <h4>Jalebi</h4>
+                <div class="muted">₹ 85/kg • Satisfactory</div>
+                <div class="price-row"><div><strong>₹85/kg</strong></div><button class="btn">Add</button></div>
+              </article>
+    </div>
+  </div>
+</section>
+
+           </div>
+          </div>
+        </section>
+
+        <!-- ORDERS / TRACKING PAGE -->
+        <section class="page page-orders">
+          <div class="panel">
+            <h2 style="color:var(--accent);margin:0 0 8px 0">My Orders</h2>
+            <p class="muted">Track the latest orders placed.</p>
+
+            <div style="margin-top:16px" class="panel">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div style="font-weight:700">Order no. #SC1024</div>
+                  <div class="muted" style="font-size:13px">Placed 12:40 PM • Deliver at 10 mins (expected)</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-weight:700;color:var(--accent)">₹ 110</div>
+                  <div class="muted" style="font-size:12px">Paid via Wallet</div>
+                </div>
+              </div>
+
+              <div class="timeline">
+                <div class="step">
+                  <div class="dot active">✓</div>
+                  <div class="muted" style="font-size:12px;margin-top:8px">Ordered</div>
+                </div>
+                <div class="step">
+                  <div class="dot active">✓</div>
+                  <div class="muted" style="font-size:12px;margin-top:8px">Preparing</div>
+                </div>
+                <div class="step">
+                  <div class="dot">🛵</div>
+                  <div class="muted" style="font-size:12px;margin-top:8px">Out for Delivery</div>
+                </div>
+                <div class="step">
+                  <div class="dot">🏁</div>
+                  <div class="muted" style="font-size:12px;margin-top:8px">Delivered</div>
+                </div>
+              </div>
+
+            </div>
+
+            <div style="margin-top:18px" class="panel">
+              <h4 style="margin:0 0 8px 0">Order History</h4>
+              <table>
+                <thead><tr><th>Order no.</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>#SC1023</td><td>Veg Combo</td><td>₹70</td><td class="muted">Delivered</td></tr>
+                  <tr><td>#SC1022</td><td>Maggi</td><td>₹40</td><td class="muted">Delivered</td></tr>
+                  <tr><td>#SC1021</td><td>Chai & Bun</td><td>₹25</td><td class="muted">Cancelled</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DASHBOARD PAGE -->
+        <section class="page page-dashboard">
+          <div class="panel">
+            <h2 style="color:var(--accent);margin:0 0 8px 0">Dashboard</h2>
+            <p class="muted">Overview of payments, earnings (canteen) and recent orders.</p>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px">
+              <div class="panel">
+                <div style="font-size:13px">Today's Sales</div>
+                <div style="font-size:20px;font-weight:700;color:var(--accent)">₹ 2,540</div>
+              </div>
+              <div class="panel">
+                <div style="font-size:13px">Orders</div>
+                <div style="font-size:20px;font-weight:700;color:var(--accent)">124</div>
+              </div>
+              <div class="panel">
+                <div style="font-size:13px">Pending</div>
+                <div style="font-size:20px;font-weight:700;color:var(--accent)">8</div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px" class="panel">
+              <h4 style="margin:0 0 8px 0">Recent Transactions</h4>
+              <div class="tx-list">
+                <div class="tx"><div>Wallet Top-up</div><div>+₹500</div></div>
+                <div class="tx"><div>Order #SC1024</div><div>-₹110</div></div>
+                <div class="tx"><div>Refund #SC1021</div><div>+₹25</div></div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- WALLET / PAYMENTS PAGE -->
+        <section class="page page-wallet">
+          <div class="panel">
+            <h2 style="color:var(--accent);margin:0 0 8px 0">Wallet & Payments</h2>
+            <p class="muted">Top-up your student wallet or view recent payments.</p>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <div class="panel" style="flex:1;min-width:220px">
+                <h4 style="margin-top:0;color:var(--accent)">Top-up</h4>
+                <form class="form">
+                  <input class="input" placeholder="Amount (₹)" />
+                  <div style="display:flex;gap:8px;margin-top:8px">
+                    <button class="btn">Pay via UPI</button>
+                    <button class="btn">Pay via Card</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel" style="flex:2;min-width:260px">
+                <h4 style="margin-top:0;color:var(--accent)">Recent Payments</h4>
+                <div class="tx-list" style="margin-top:8px">
+                  <div class="tx"><div>#SC1024 • Order no.</div><div>-₹110</div></div>
+                  <div class="tx"><div>Wallet Top-up</div><div>+₹500</div></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ADMIN PANEL PAGE -->
+        <section class="page page-admin">
+          <div class="panel">
+            <h2 style="color:var(--accent);margin:0 0 8px 0">Admin</h2>
+            <p class="muted">Canteen manager interface</p>
+
+            <div style="margin-top:12px" class="panel">
+              <h4 style="margin:0 0 8px 0">Orders Queue</h4>
+              <table>
+                <thead><tr><th>Order no.</th><th>Items</th><th>Amount</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td>#SC1025</td><td>Veg Combo</td><td>₹70</td><td>Accept • Prepare</td></tr>
+                  <tr><td>#SC1024</td><td>Maggi</td><td>₹40</td><td>Deliver</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top:12px" class="panel">
+              <h4 style="margin:0 0 8px 0">Menu Manager</h4>
+              <div class="grid">
+                <div class="panel">Add / Edit menu items (UI)</div>
+                <div class="panel">Set prices & availability</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- AUTH PAGE (Login / Signup) -->
+        <section class="page page-auth">
+          <div class="panel auth-wrap">
+            <div class="auth-card panel">
+              <h3 style="color:var(--accent);margin:0 0 8px 0">Login</h3>
+              <form>
+                <input class="input" placeholder="Email or Roll no" />
+                <input class="input" placeholder="Password" type="password" />
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn">Login</button>
+                  <a href="#" class="muted" style="align-self:center">Forgot?</a>
+                </div>
+              </form>
+            </div>
+
+            <div class="auth-card panel">
+              <h3 style="color:var(--accent);margin:0 0 8px 0">Signup</h3>
+              <form>
+                <input class="input" placeholder="Full name" />
+                <input class="input" placeholder="Roll no / Student ID" />
+                <input class="input" placeholder="Email" />
+                <input class="input" placeholder="Password" type="password" />
+                <div style="margin-top:8px"><button class="btn">Create Account</button></div>
+              </form>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <footer style="padding:18px 28px;margin-top:auto;border-top:1px solid rgba(255,255,255,0.02);background:linear-gradient(180deg,transparent,rgba(0,0,0,0.04))">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="font-size:13px">Designed by # 😎 Madhav Maheshwari</div>
+      <div class="muted" style="font-size:13px">Made with ❤️ for smart campus life</div>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>
